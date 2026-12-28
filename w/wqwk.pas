@@ -89,7 +89,6 @@ end;
 
 procedure QWK2Text(text:PMsgText);
 begin
-  Debug('converting QWK text');
   while text <> NIL do begin
     q2t(text^.Data^,text^.Size);
     text := text^.next;
@@ -113,7 +112,6 @@ end;
 
 procedure Text2QWK(text:PMsgText);
 begin
-  Debug('converting text to QWK');
   while text <> NIL do begin
     t2q(text^.Data^,text^.Size);
     text := text^.next;
@@ -171,20 +169,20 @@ end;
 
 function TQWKPacket.Load;
 var
+  temp:string;
+  cmd,rest:string;
   Control:TDosStream;
   T,X:TDosStream;
+  msgrec:TQWKMsgRec;
   xti:TXTIRec;
-  usexti:boolean;
+  Pm:PMsg;
+  Pa:PArea;
+  ftinum:longint;
   totalconf:integer;
   n:integer;
-  temp:string;
-  Pa:PArea;
-  msgrec:TQWKMsgRec;
-  Pm:PMsg;
-  ftinum:longint;
-  controlstatus:boolean;
-  cmd,rest:string;
   p:byte;
+  usexti:boolean;
+  controlstatus:boolean;
   function GetControlLine:string;
   var
     s:string;
@@ -208,7 +206,7 @@ var
     while lines > 0 do begin
       SReadln(Control,s);
       if Control.Status <> stOK then begin
-        Debug('control seek error');
+        Debug('control skip error');
         controlstatus := false;
         exit;
       end;
@@ -222,30 +220,32 @@ var
     b := msgrec.areanum = hebe^.Number;
     if b then begin
       inc(hebe^.Total);
-      if upper(Pm^.Too) = Upper(user.Name) then inc(hebe^.Pers);
+      if upper(Pm^.Too) = Upper(user.Name) then begin
+        inc(hebe^.Pers);
+        Pm^.Flags := Pm^.Flags or wmfPersonal;
+      end;
     end;
     MesajAlanIliskisi := b;
+  end;
+  function FindOrFirstArea:PArea;
+  var
+    pa:PArea;
+    i:integer;
+  begin
+    for i := 0 to arealist^.Count-1 do begin
+      pa := PArea(arealist^.At(i));
+      if MesajAlanIliskisi(pa) then
+        break;
+      pa := NIL;
+    end;
+    if pa = NIL then pa := PArea(arealist^.At(0));
+    inc(pa^.Total);
+    FindOrFirstArea := pa;
   end;
   procedure CloseAllStreams;
   begin
     T.Done;
     X.DOne;
-  end;
-  function FindOrFirstArea:PArea;
-  var
-    i:integer;
-    pa,res:PArea;
-  begin
-    res := NIL;
-    i := 0;
-    while (i < arealist^.Count) and (res = NIL) do begin
-      pa := PArea(arealist^.At(i));
-      if MesajAlanIliskisi(pa) then res := pa;
-      inc(i);
-    end;
-    if res = NIL then res := PArea(arealist^.At(0));
-    inc(res^.Total);
-    FindOrFirstArea := res;
   end;
   function FindArea(anumber:word):PArea;
   var
@@ -276,7 +276,7 @@ begin
   user.BBS := GetControlLine;
   SkipLines(2);
   user.SysOp := GetControlLine;
-  PacketId := GetControlLine;
+  PacketId := GetParse(GetControlLine, ',', 2);
   SkipLines(1);
   user.Name := GetControlLine;
   SkipLines(3);
@@ -302,11 +302,10 @@ begin
     arealist^.Insert(pa);
   end;
   Control.Done;
-  Debug('loading messages');
   T.Init(Where+'MESSAGES.DAT',stOpenRead);
   if T.Status <> stOK then begin
     T.Done;
-    Debug('messages init error');
+    Debug('messages.dat fail on: '+Where);
     exit;
   end;
   T.Seek(128);
@@ -686,10 +685,11 @@ begin
   fn := Where+packetid+'.XTI';
   T.Init(fn,stOpen);
   if T.Status <> stOK then begin
+    T.Done;
     T.Init(fn,stCreate);
     if T.Status <> stOK then begin
       T.Done;
-      Debug('creation error');
+      Debug('creation error: '+fn);
       exit;
     end;
   end;
