@@ -55,6 +55,7 @@ type
     function    Load:boolean;virtual;
     function    GetType:TPakType;virtual;
     procedure   PostMsg(amsg:PMsg; afile:FnameStr);virtual;
+    procedure   OLC(aarealist:PAreaColl);virtual;
     procedure   WriteMsgHeader(amsg:Pmsg; anew:boolean);virtual;
     procedure   MsgToFile(amsg:Pmsg; afile:FnameStr);virtual;
     procedure   FileToMsg(afile:FnameStr; amsg:PMsg);virtual;
@@ -68,6 +69,8 @@ uses WProcs,XDebug,Debris,XIO,Dos,XStr,XGfx,XStream,XBuf;
 const
 
   newsFile   : string[12] = 'NEWFILES.DAT';
+  toReaderExt: string[12] = 'TOREADER.EXT';
+  toDoorExt  : string[12] = 'TODOOR.TXT';
 
 procedure q2t(var buf; size:word);assembler;
 asm
@@ -180,6 +183,8 @@ var
   Pm:PMsg;
   ftinum:longint;
   controlstatus:boolean;
+  cmd,rest:string;
+  p:byte;
   function GetControlLine:string;
   var
     s:string;
@@ -225,6 +230,20 @@ var
   begin
     T.Done;
     X.DOne;
+  end;
+  function FindArea(anumber:word):PArea;
+  var
+    i:integer;
+    pa:PArea;
+  begin
+    FindArea := NIL;
+    for i := 0 to arealist^.Count-1 do begin
+      pa := PArea(arealist^.At(i));
+      if pa^.Number = anumber then begin
+        FindArea := pa;
+        exit;
+      end;
+    end;
   end;
 begin
   Config := Config or mpcInfo;
@@ -299,6 +318,7 @@ begin
       end;
     end;
     Pm := QWK2Msg(msgrec,xti);
+    if Pm = NIL then Debug('ne oluyo uleean?');
     Pm^.Where := T.GetPos;
     inc(ftinum);
     Pm^.Area := arealist^.FirstThat(@MesajAlanIliskisi);
@@ -313,6 +333,47 @@ begin
   end;
   CloseAllStreams;
   if XFileExists(Where+newsFile) then AddInfo(newsFile,user.BBS+' - yeni dosyalar');
+  T.Init(Where+toReaderExt,stOpenRead);
+  if T.Status = stOK then begin
+    Debug('importing QWK extensions');
+    while IniReadln(T,temp) do begin
+      p := Pos(' ',temp);
+      if p > 0 then begin
+        cmd := Upper(Copy(temp,1,p-1));
+        rest := Copy(temp,p+1,255);
+        Strip(rest);
+        if cmd = 'ALIAS' then
+          user.Alias := rest
+        else if cmd = 'AREA' then begin
+          p := Pos(' ',rest);
+          if p > 0 then begin
+            Pa := FindArea(s2l(GetParse(rest,' ',1)));
+            if Pa <> NIL then begin
+              rest := Copy(rest,p+1,255);
+              for p := 1 to length(rest) do
+                case rest[p] of
+                  'a': Pa^.UserStat := wusAll;
+                  'p': Pa^.UserStat := wusPers;
+                  'g': Pa^.UserStat := wusPAll;
+                  'L': Pa^.AreaType := watLocal;
+                  'N': Pa^.AreaType := watNetmail;
+                  'E': Pa^.AreaType := watEcho;
+                  'I': Pa^.AreaType := watEMail;
+                  'A': Pa^.Flags := Pa^.Flags or wafAlias;
+                end;
+            end;
+          end;
+        end
+        else if cmd = 'BULL' then begin
+          p := Pos(' ',rest);
+          if p > 0 then
+            AddInfo(GetParse(rest,' ',1),Copy(rest,p+1,255));
+        end
+        else
+          Debug(cmd+': command ignored');
+      end;
+    end;
+  end;
   Load := true;
   Debug('load successful');
 end;
@@ -637,6 +698,30 @@ end;
 function TREPPacket.GetType;
 begin
   GetType := pakQWK;
+end;
+
+procedure TREPPacket.OLC(aarealist:PAreaColl);
+var
+  T:TDosStream;
+  n:integer;
+  Pa:PArea;
+  c:char;
+begin
+  T.Init(Where+toReaderExt,stCreate);
+  for n := 0 to aarealist^.Count-1 do begin
+    Pa := PArea(aarealist^.At(n));
+    if Pa^.AreaType <> watInfo then begin
+      case Pa^.UserStat of
+        wusAll : c := 'a';
+        wusPers: c := 'p';
+        wusPAll: c := 'g';
+      else
+        c := 'D';
+      end;
+      SWriteln(T,'AREA '+l2s(Pa^.Number)+' '+c);
+    end;
+  end;
+  T.Done;
 end;
 
 end.
