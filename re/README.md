@@ -27,6 +27,34 @@ The 2.32 package's other files are also valuable evidence: `WHATS.NEW`,
 `README.TXT`, `FILE_ID.DIZ`, the `.LAN` texts, menu/config files, and the data
 files are all original 1990s artifacts.
 
+## Search for a distinct 2.31 package
+
+No public 2.31 binary has been located so far. The following places were
+checked:
+
+- The GitHub releases list has assets for 1.04, 1.05, 2.04, 2.30, and 2.32,
+  but no 2.31. The 2.32 archive merely carries a leftover 2.31 `FILE_ID.DIZ`.
+- The Simtel MS-DOS CD snapshots available on
+  [cd.textfiles.com](http://cd.textfiles.com/simtel/) still index only
+  `w230.zip` (337,763 bytes, dated 970228, "Wolverine v2.30: BW/QWK
+  compatible OLR"). This includes the September 1997, March 1998, and
+  January 2001 snapshots.
+- [DiscMaster](https://discmaster.textfiles.com/search) searches for
+  `w231*`, `wolv231*`, `wolverine231*`, `wv231*`, and `w231e*`/`w231u*`
+  variants returned no Wolverine archive. Content searches for
+  `"Wolverine v2.31"`, `"Wolverine v2.30 to v2.31 update"`, and
+  `"QWKE support added besides"` returned no matches.
+- Internet Archive metadata searches and Wayback Machine URL captures for
+  `sourtimes.org` and the old `anadolu.edu.tr/~mkapanog` page did not expose
+  a 2.31 download.
+
+This is negative evidence, not proof that 2.31 never existed publicly. The
+2.32 README describes 2.31 as an intermediate update and still refers to a
+"v2.30 to v2.31 upgrade", which is consistent with a registered-user update
+whose files were not kept on the public shareware CDs. A private BBS upload,
+registered-user disk, or the author's own backup is now the most likely
+source for a real 2.31 executable.
+
 ## Authentic 2.32 artifacts
 
 The inputs below come from the release asset
