@@ -218,8 +218,6 @@ asm
   shr  ax,1
   mul  dh
   mov  cx,ax
-  shr  cx,1
-  db   66h
   rep  movsw
 
   mov  bx,seg @Data
@@ -334,10 +332,6 @@ asm
   jmp  @IncY
 @XOk:
   loop @Loop
-  mov  ax,seg @data
-  mov  ds,ax
-  cmp  cursor,true
-  jne  @exit
   mov  ah,2
   mov  dx,bx
   xor  bh,bh

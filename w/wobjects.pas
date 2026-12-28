@@ -2777,7 +2777,6 @@ function TAreaListWindow.Valid;
     dirinfo:SearchRec;
     P:PMsgListWindow;
     unread:integer;
-    olddate:longint;
     warnmsg:string;
     procedure SmartRename;
     var
@@ -2841,9 +2840,7 @@ function TAreaListWindow.Valid;
     EventWait;
     SaveExtraPacketInfo;
     if (Packet^.msgList^.Count > 0) then begin
-      olddate := XGetFileDate(currentpacketName);
-      with Packet^ do PackArchive(currentPacketName,Where+Packetid+'.XTI');
-      XSetFileDate(currentpacketName,olddate);
+      with Packet^ do PackArchive(currentPacketName,Where+Packetid+'.XTI',false);
       SmartRename;
     end;
     FindFirst(ReplyPacket^.Where+'*.*',archive,dirinfo);

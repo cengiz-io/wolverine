@@ -161,7 +161,7 @@ end;
 procedure PackReplies;
 begin
   EventWait;
-  PackArchive(ReplyName(Replypacket),Replypacket^.Where+'*.*');
+  PackArchive(ReplyName(Replypacket),Replypacket^.Where+'*.*',true);
 end;
 
 procedure PostMsg(fn:FnameStr; amsg:PMsg);

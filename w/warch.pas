@@ -53,7 +53,7 @@ const
     ShowOutput:false));
 
 function UnpackArchive(archive,destdir:FnameStr):boolean;
-function PackArchive(archive,filespec:FnameStr):boolean;
+function PackArchive(archive,filespec:FnameStr; aNew:boolean):boolean;
 procedure InitArchivers;
 procedure WriteArchivers;
 
@@ -124,17 +124,22 @@ begin
   UnpackArchive := XExec('',cmdline,mode);
 end;
 
-function PackArchive(archive,filespec:FnameStr):boolean;
+function PackArchive(archive,filespec:FnameStr; aNew:boolean):boolean;
 var
   cmdline:FnameStr;
   mode:word;
   olddate:longint;
   b:byte;
+  temp:FnameStr;
 begin
   packArchive := false;
   if XFileExists(archive) then b := DetectArchive(archive) else b:=1;
   if b = 0 then exit;
   olddate := XGetFileDate(archive);
+  if aNew then begin
+    temp := XGetDirName(archive)+'arch.tmp';
+    XRenameAnyway(archive,temp);
+  end;
   cmdline := Archivers[b].packCmd;
   FastUpper(cmdline);
   Replace(cmdline,'@A',archive);
@@ -142,6 +147,7 @@ begin
   if Archivers[b].ShowOutput then mode := 0 else mode := xfHideOutput;
   packArchive := XExec('',cmdline,mode);
   XSetFileDate(archive,olddate);
+  if aNew then XDeleteFile(temp);
 end;
 
 procedure WriteArchivers;
