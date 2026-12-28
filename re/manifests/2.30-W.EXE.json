@@ -1,0 +1,183 @@
+{
+  "path": "W.EXE",
+  "size": 349200,
+  "sha256": "0055bb9d446d11bb1e3f38a5edffcfebd2b86e69c35832991a0d571cc2b64b4d",
+  "kind": "NE",
+  "ne_header_offset": "0xe3e",
+  "linker_version": "6.1",
+  "flags": "0x30a",
+  "target_os": 1,
+  "autodata_segment": 15,
+  "entry": "0x01:0x5ce4",
+  "stack": "0x10:0x4000",
+  "segment_count": 16,
+  "modules": [
+    "RTM",
+    "KERNEL",
+    "RTM",
+    "KERNEL",
+    "RTM"
+  ],
+  "segments": [
+    {
+      "number": 1,
+      "selector": "0x1000",
+      "file_offset": "0x001000",
+      "length": "0x6042",
+      "flags": "0x1d10",
+      "min_alloc": "0x6042",
+      "relocations": 1093,
+      "kind": "code"
+    },
+    {
+      "number": 2,
+      "selector": "0x1008",
+      "file_offset": "0x009300",
+      "length": "0x3ff8",
+      "flags": "0x1d10",
+      "min_alloc": "0x3ff8",
+      "relocations": 572,
+      "kind": "code"
+    },
+    {
+      "number": 3,
+      "selector": "0x1010",
+      "file_offset": "0x00e500",
+      "length": "0xc186",
+      "flags": "0x1d10",
+      "min_alloc": "0xc186",
+      "relocations": 1924,
+      "kind": "code"
+    },
+    {
+      "number": 4,
+      "selector": "0x1018",
+      "file_offset": "0x01e300",
+      "length": "0x3fe6",
+      "flags": "0x1d10",
+      "min_alloc": "0x3fe6",
+      "relocations": 592,
+      "kind": "code"
+    },
+    {
+      "number": 5,
+      "selector": "0x1020",
+      "file_offset": "0x023600",
+      "length": "0x3fc2",
+      "flags": "0x1d10",
+      "min_alloc": "0x3fc2",
+      "relocations": 532,
+      "kind": "code"
+    },
+    {
+      "number": 6,
+      "selector": "0x1028",
+      "file_offset": "0x028700",
+      "length": "0x3fe0",
+      "flags": "0x1d10",
+      "min_alloc": "0x3fe0",
+      "relocations": 490,
+      "kind": "code"
+    },
+    {
+      "number": 7,
+      "selector": "0x1030",
+      "file_offset": "0x02d700",
+      "length": "0x4dec",
+      "flags": "0x1d10",
+      "min_alloc": "0x4dec",
+      "relocations": 565,
+      "kind": "code"
+    },
+    {
+      "number": 8,
+      "selector": "0x1038",
+      "file_offset": "0x033700",
+      "length": "0x3fac",
+      "flags": "0x1d10",
+      "min_alloc": "0x3fac",
+      "relocations": 375,
+      "kind": "code"
+    },
+    {
+      "number": 9,
+      "selector": "0x1040",
+      "file_offset": "0x038300",
+      "length": "0x4d59",
+      "flags": "0x1d10",
+      "min_alloc": "0x4d59",
+      "relocations": 492,
+      "kind": "code"
+    },
+    {
+      "number": 10,
+      "selector": "0x1048",
+      "file_offset": "0x03e000",
+      "length": "0x3e2a",
+      "flags": "0x1d10",
+      "min_alloc": "0x3e2a",
+      "relocations": 102,
+      "kind": "code"
+    },
+    {
+      "number": 11,
+      "selector": "0x1050",
+      "file_offset": "0x042200",
+      "length": "0x07fb",
+      "flags": "0x0d40",
+      "min_alloc": "0x07fb",
+      "relocations": 12,
+      "kind": "code"
+    },
+    {
+      "number": 12,
+      "selector": "0x1058",
+      "file_offset": "0x042b00",
+      "length": "0x3aec",
+      "flags": "0x1d10",
+      "min_alloc": "0x3aec",
+      "relocations": 152,
+      "kind": "code"
+    },
+    {
+      "number": 13,
+      "selector": "0x1060",
+      "file_offset": "0x046b00",
+      "length": "0x0e66",
+      "flags": "0x1d10",
+      "min_alloc": "0x0e66",
+      "relocations": 52,
+      "kind": "code"
+    },
+    {
+      "number": 14,
+      "selector": "0x1068",
+      "file_offset": "0x047c00",
+      "length": "0x4802",
+      "flags": "0x0d40",
+      "min_alloc": "0x4802",
+      "relocations": 26,
+      "kind": "code"
+    },
+    {
+      "number": 15,
+      "selector": "0x1070",
+      "file_offset": "0x04c500",
+      "length": "0x44e8",
+      "flags": "0x0d41",
+      "min_alloc": "0x50f8",
+      "relocations": 2357,
+      "kind": "data"
+    },
+    {
+      "number": 16,
+      "selector": "0x1078",
+      "file_offset": "0x000000",
+      "length": "0x0000",
+      "flags": "0x0c41",
+      "min_alloc": "0x4000",
+      "relocations": 0,
+      "kind": "data"
+    }
+  ]
+}
