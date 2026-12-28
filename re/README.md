@@ -29,6 +29,17 @@ Pascal 7.01:
   own frame. The recovered helper restores correct per-area assignment,
   including 2.32's extra `inc(Total)` (a runtime A/B test confirms matched
   areas are counted twice; this is also preserved).
+- **Residual WQWK behavior.** The remaining pre-2.30 differences in this unit
+  are recovered: `PacketId` comes from field 2 of the CONTROL.DAT line, the
+  QWK conversion debug noise is gone, `wmfPersonal` is applied to personal
+  messages, the message-init error text and XTI recovery path match the
+  later binary, and `UpdateMsgFlags` closes a failed-open stream before
+  recreating it. With the release switches, all mapped WQWK functions match
+  the 2.32 instruction shapes and the unit has the authentic code length.
+  One 4-byte difference remains in `TQWKPacket.Load`'s stack frame: the
+  recovered source has `0x5AE` vs the binary's `0x5B2`, so a few local
+  offsets differ by four bytes. A non-semantic `spare:longint` placeholder
+  reproduces every offset but is not evidence of an original identifier.
 
 Validation used synthetic multi-area QWK and QWKE packets. A rebuilt 2.13
 candidate with the QWKE patch produces the same load/debug sequence as
@@ -37,6 +48,13 @@ runtime A/B test shows the area-fix candidate maps messages to areas
 1/2/23/2 instead of the broken 1/1/1/1. The overall rebuilt executable is not
 byte-identical to 2.32 because older source and non-QWK deltas are still not
 fully recovered.
+
+A separate FatalVision-side difference was exposed by a missing `BULL` file:
+2.13's `XIO.XGetFileDate` raises an I/O error, while authentic 2.32 continues
+as though the date read failed harmlessly. 2.32's compiled routine has no
+`@_IOTest` calls there; wrapping the read in `{$I-} ... {$I+}` reproduces the
+behavior. That fix belongs in the separate FatalVision repository, not in
+Wolverine's `w/wqwk.pas`.
 
 ## The gap between source and binaries
 
@@ -245,14 +263,16 @@ Verified so far:
 - the 2.32 QWKE parser and offline-config writer are recovered in
   `w/wqwk.pas` and validated against the binary;
 - the 2.32 QWK area-assignment bugfix is recovered and runtime-validated;
+- the remaining WQWK source differences are recovered to instruction-shape
+  parity; only the unexplained 4-byte Load-frame extra is still open;
 - the release compiler switches and a reproducible 2.13 comparison baseline
   are known;
 - segment-13 growth is explained by linker placement of `XStr`.
 
 Still to do:
 
-- recover the remaining pre-2.30 `WQWK` differences from 2.13 source and the
-  residual non-QWK 2.30→2.32 changes (archive-temp handling, text/BIOS helper,
-  and argument-width changes);
-- produce a complete 2.32-equivalent source tree and test additional packet
-  and reply flows.
+- recover the residual non-QWK 2.30→2.32 changes (archive-temp handling,
+  text/BIOS helper, and argument-width changes);
+- recover the older 2.13→2.30 changes outside WQWK and produce a complete
+  2.32-equivalent source tree;
+- test additional packet and reply flows.
