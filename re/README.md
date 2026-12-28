@@ -1,9 +1,42 @@
 # Reverse-engineering notes for the released Wolverine binaries
 
-This directory is an initial, reproducible record of the binary archaeology
-needed to compare the source snapshot in this repository with the last
-released Wolverine binaries. It is **not** a claim that the 2.32 source has
-already been recovered.
+This directory records the binary archaeology used to recover behavior from
+the last released Wolverine binaries. The accompanying source changes in
+`w/wqwk.pas` are a partial, validated source recovery from the 2.32
+executable; it is not yet a complete reconstruction of every source delta
+between the 2.13 snapshot and the 2.32 release.
+
+## Recovered source changes
+
+The recovered code lives in `w/wqwk.pas` and has been compiled with Borland
+Pascal 7.01:
+
+- **QWKE packet loading.** `TQWKPacket.Load` now reads an optional
+  `TOREADER.EXT` using the same `IniReadln` / `Pos` / `Upper` / `Strip`
+  behavior as 2.32. It implements `ALIAS`, `AREA`, and `BULL`; mapping of
+  the area flags is to the existing `AreaType`, `UserStat`, and `Flags`
+  fields. The new helper, local layout, and generated instruction shapes
+  match the 2.32 binary under the release compiler switches.
+- **Offline configuration output.** `TREPPacket.OLC` writes the `AREA`
+  settings using the same file and mapping as 2.32. The shipped binary opens
+  `TOREADER.EXT` for output—even though it emits the QWKE `D` (drop) flag and
+  a `TODOOR.TXT` literal exists unused. That apparent bug is preserved for
+  fidelity rather than silently corrected.
+- **QWK area-assignment bugfix.** The 2.30 nested area helper passes its
+  `FirstThat` callback the wrong static frame, so message area matching reads
+  stale stack and normally falls back to the first area. 2.32 replaces this
+  with an explicit `At(i)` scan that calls `MesajAlanIliskisi` with Load's
+  own frame. The recovered helper restores correct per-area assignment,
+  including 2.32's extra `inc(Total)` (a runtime A/B test confirms matched
+  areas are counted twice; this is also preserved).
+
+Validation used synthetic multi-area QWK and QWKE packets. A rebuilt 2.13
+candidate with the QWKE patch produces the same load/debug sequence as
+authentic 2.32 except for one old `loading messages` debug line, and the
+runtime A/B test shows the area-fix candidate maps messages to areas
+1/2/23/2 instead of the broken 1/1/1/1. The overall rebuilt executable is not
+byte-identical to 2.32 because older source and non-QWK deltas are still not
+fully recovered.
 
 ## The gap between source and binaries
 
@@ -157,40 +190,51 @@ The data segment also gains `TOREADER.EXT` (`1070:236E`), `TODOOR.TXT`
 [QWKE 1.02 specification](https://wmcbrine.com/mmail/specs/qwke.html).
 
 The new code sits in `TQWKPacket.Load`. In 2.32 its body begins at
-`1028:06F4` (2.30's equivalent is at `1028:05ED`). The added code opens an
-optional `TOREADER.EXT`, reads lines after the normal QWK message loop, and
-compares directive tokens with `ALIAS`, `AREA`, and `BULL`. The decompiled
-area-handling branch maps flag letters `A`, `E`, `I`, `L`, `N`, `a`, `g`, and
-`p` onto area fields. Unknown directives produce the
-`": command ignored"` debug message. This is consistent with the QWKE area
-flags in the published specification.
+`1028:06F4` (2.30's equivalent is at `1028:05ED`). After the normal message
+loop and `NEWFILES.DAT` check, it opens an optional `TOREADER.EXT`, reads
+lines with `IniReadln` (which strips blank/comment lines), splits at the
+first space, uppercases the command, and compares it with `ALIAS`, `AREA`,
+and `BULL`. `ALIAS` sets `user.Alias`. `AREA` finds an area by number and
+maps `a/p/g` to `UserStat`, `L/N/E/I` to `AreaType`, and `A` to `wafAlias`
+in `Flags`. `BULL` adds an info message via `AddInfo`. Unknown commands
+produce the `": command ignored"` debug message. Two new 256-byte string
+locals account for the `0x200` frame growth. The binary never calls `Done`
+on the successful `TOREADER.EXT` stream; that leak is preserved too.
 
 One discrepancy is worth checking against real packets: the binary contains
 `TODOOR.TXT`, while the published QWKE name is `TODOOR.EXT`. Do not silently
 "correct" this without verifying the intended protocol.
 
-### Segment 13
+### Segment 13 resolved: XStr moved before Objects
 
-The 2.32 segment 13 grows by exactly 0x6a9 bytes. Its printable-string offsets
-are the old `Objects` offsets plus 0x6a9, suggesting additional linked code
-was placed before the familiar object-runtime code. This is an open lead, not
-yet a recovered change.
+The 2.32 segment 13 grows by exactly 0x6a9 bytes because the linker placed
+the FatalVision `XStr` unit before `Objects`. The `XStr` code at
+`1060:0002` is `0x6a9` bytes, and the old `Objects` code begins at
+`1060:06AB`. Comparing with a clean 2.13 build (compiled with the release
+switches below) shows `Objects` is unchanged, apart from relocation words
+caused by the shifted data segment. In 2.30, `XStr` was at `1048:3797`; in
+2.13 it was at `1038:35D0`. This is linker packing, not a new feature.
 
 ## How the 2.13 comparison baseline was built
 
 The repository source was compiled unchanged with Borland Pascal 7.01 under
-DOSBox. The important flags were:
+DOSBox. The closest verified switch set for a **2.32-target** build is:
 
 ```text
-BPC -CP -B -Q -DDPMI -$V- -GD ...
+BPC -CP -B -Q -DDPMI -GD -$V- -$G+ -$S- -$A- -$F+
 ```
 
 `-CP` selects DOS protected mode; `-DDPMI` enables the protected-mode code;
-`-$V-` relaxes Borland's default strict var-string checking. The main file is
-`w/w.pas`; FatalVision's `src` and `obj` directories are also needed. A
-detailed map from this build was used to anchor source-unit and source-line
-addresses while comparing against the stripped release binaries. The
-compiler itself is not included here.
+`-$V-` relaxes Borland's default strict var-string checking; 2.32 also used
+286 instructions (`-$G+`), no stack checking (`-$S-`), word alignment off
+(`-$A-`), and far calls forced (`-$F+`). With these switches, compiled
+`XStr` is byte-identical to the `XStr` at the head of 2.32 segment 13 and the
+compiled `Objects` is instruction-identical. 2.30 was built with the default
+`A+`/`S+` settings instead, so a separate default-switch build is useful
+when matching 2.30. The main file is `w/w.pas`; FatalVision's `src` and
+`obj` directories are also needed. A detailed map from the 2.13 build anchors
+source-unit and source-line addresses while comparing against the stripped
+release binaries. The compiler itself is not included here.
 
 ## Status and next steps
 
@@ -198,14 +242,17 @@ Verified so far:
 
 - authentic release hashes and the NE layout of both executable snapshots;
 - no recoverable TDINFO debug symbols in 2.32;
-- the 2.32 QWKE parser and its new literals, including its location in
-  `TQWKPacket.Load`;
-- a reproducible source-build baseline for matching source routines.
+- the 2.32 QWKE parser and offline-config writer are recovered in
+  `w/wqwk.pas` and validated against the binary;
+- the 2.32 QWK area-assignment bugfix is recovered and runtime-validated;
+- the release compiler switches and a reproducible 2.13 comparison baseline
+  are known;
+- segment-13 growth is explained by linker placement of `XStr`.
 
 Still to do:
 
-- recover the complete 2.31/2.32 `WQWK` diff, including the 2.32 bugfix and
-  reply-side changes;
-- map the other changed segments back to their units and source lines;
-- turn the verified behavior into compilable Pascal, then test it against
-  QWK/QWKE packets and compare with the shipped 2.32 executable.
+- recover the remaining pre-2.30 `WQWK` differences from 2.13 source and the
+  residual non-QWK 2.30→2.32 changes (archive-temp handling, text/BIOS helper,
+  and argument-width changes);
+- produce a complete 2.32-equivalent source tree and test additional packet
+  and reply flows.
