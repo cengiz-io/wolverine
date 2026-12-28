@@ -231,6 +231,22 @@ var
     T.Done;
     X.DOne;
   end;
+  function FindOrFirstArea:PArea;
+  var
+    i:integer;
+    pa,res:PArea;
+  begin
+    res := NIL;
+    i := 0;
+    while (i < arealist^.Count) and (res = NIL) do begin
+      pa := PArea(arealist^.At(i));
+      if MesajAlanIliskisi(pa) then res := pa;
+      inc(i);
+    end;
+    if res = NIL then res := PArea(arealist^.At(0));
+    inc(res^.Total);
+    FindOrFirstArea := res;
+  end;
   function FindArea(anumber:word):PArea;
   var
     i:integer;
@@ -321,7 +337,7 @@ begin
     if Pm = NIL then Debug('ne oluyo uleean?');
     Pm^.Where := T.GetPos;
     inc(ftinum);
-    Pm^.Area := arealist^.FirstThat(@MesajAlanIliskisi);
+    Pm^.Area := FindOrFirstArea;
     if Pm^.Flags and wmfRead = 0 then inc(Pm^.Area^.Unread);
     MsgList^.Insert(Pm);
     T.Seek(Pm^.Where+Pm^.Length);
