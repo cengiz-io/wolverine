@@ -40,6 +40,15 @@ Pascal 7.01:
   recovered source has `0x5AE` vs the binary's `0x5B2`, so a few local
   offsets differ by four bytes. A non-semantic `spare:longint` placeholder
   reproduces every offset but is not evidence of an original identifier.
+- **QText output fixes.** `qScrollUp` uses `rep movsw` without the 386
+  `66h` prefix or halving `cx`; `qWrite` sets the BIOS cursor
+  unconditionally instead of checking the old `cursor` flag. The rebuilt
+  unit matches all 136 2.32 instructions and has the exact unit length.
+- **Archive-temp handling.** `WArch.PackArchive` gains the trailing
+  `aNew:boolean` parameter. When true it renames the old archive to
+  `<dir>arch.tmp` before packing and deletes it afterwards. `PackReplies`
+  passes `true`; `NormalClosePacket` passes `false` and no longer saves and
+  restores the archive timestamp itself.
 
 Validation used synthetic multi-area QWK and QWKE packets. A rebuilt 2.13
 candidate with the QWKE patch produces the same load/debug sequence as
@@ -265,14 +274,22 @@ Verified so far:
 - the 2.32 QWK area-assignment bugfix is recovered and runtime-validated;
 - the remaining WQWK source differences are recovered to instruction-shape
   parity; only the unexplained 4-byte Load-frame extra is still open;
+- the QText and archive-temp changes are recovered and their compiled units
+  match 2.32 instruction shapes;
 - the release compiler switches and a reproducible 2.13 comparison baseline
   are known;
 - segment-13 growth is explained by linker placement of `XStr`.
 
 Still to do:
 
-- recover the residual non-QWK 2.30→2.32 changes (archive-temp handling,
-  text/BIOS helper, and argument-width changes);
-- recover the older 2.13→2.30 changes outside WQWK and produce a complete
-  2.32-equivalent source tree;
+- recover the older 2.13→2.30 changes outside WQWK (for example the
+  `msginfo.txt` writer and parts of WArch/WProcs/WObjects) and produce a
+  complete 2.32-equivalent source tree;
 - test additional packet and reply flows.
+
+The apparent Word→LongInt argument widening in the Wolverine call sites is
+not a Wolverine source change: the public FatalVision 2.13 `TListViewer`
+methods already take `longint`; 2.30 was simply linked against an older
+FatalVision variant using word-sized parameters. Rebuilding unchanged
+Wolverine source against the public FatalVision tree produces the 2.32
+call shapes.
